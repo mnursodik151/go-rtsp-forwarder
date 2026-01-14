@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  mediamtx:
+    image: bluenviron/mediamtx:latest
+    container_name: mediamtx
+    ports:
+      - "8554:8554"   # RTSP
+      - "8888:8888"   # HLS
+      - "9997:9997"   # API
+      - "9998:9998"   # Metrics
+    volumes:
+      - ./mediamtx.yml:/mediamtx.yml
+    restart: unless-stopped
+    networks:
+      - rtsp-network
+
+  rtsp-forwarder:
+    build: .
+    container_name: rtsp-forwarder
+    depends_on:
+      - mediamtx
+    ports:
+      - "8080:8080"   # REST API
+      - "8081:8081"   # HLS Proxy (for backward compatibility)
+    environment:
+      - SERVER_PORT=8080
+      - HLS_PORT=8081
+      - MAX_CONCURRENT_STREAMS=100
+      - MEDIAMTX_API_URL=http://mediamtx:9997
+      - MEDIAMTX_HLS_URL=http://mediamtx:8888
+      - MEDIAMTX_RTSP_PORT=8554
+    volumes:
+      - ./certs:/app/certs
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+    networks:
+      - rtsp-network
+
+networks:
+  rtsp-network:
+    driver: bridge

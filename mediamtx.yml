@@ -1,0 +1,72 @@
+# MediaMTX Configuration
+# Purpose: RTSP proxy and HLS streaming without re-encoding
+
+# Logging
+logLevel: info
+logDestinations: [stdout]
+
+# Global authentication (internal = no password needed)
+authMethod: internal
+
+# Internal authentication users
+# Allow API access from any IP (needed for Docker containers)
+authInternalUsers:
+  # Default user for publish/read/playback
+  - user: any
+    pass:
+    ips: []
+    permissions:
+      - action: publish
+        path:
+      - action: read
+        path:
+      - action: playback
+        path:
+  # Allow API, metrics, and pprof from any IP (for Docker network)
+  - user: any
+    pass:
+    ips: []
+    permissions:
+      - action: api
+      - action: metrics
+      - action: pprof
+
+# API Configuration
+api: yes
+apiAddress: :9997
+
+# Metrics
+metrics: yes
+metricsAddress: :9998
+
+# RTSP Server Configuration
+rtspAddress: :8554
+rtspTransports: [udp, tcp]
+
+# HLS Configuration
+hlsAddress: :8888
+hlsAlwaysRemux: yes
+hlsVariant: lowLatency
+hlsSegmentCount: 7
+hlsSegmentDuration: 4s
+hlsPartDuration: 200ms
+hlsSegmentMaxSize: 50M
+hlsAllowOrigins: ["*"]
+
+# Path configuration
+# This allows dynamic path creation via API
+paths:
+  # Default configuration for all paths
+  all_others:
+    # Streams will be published via API
+    source: publisher
+    
+    # Stream on demand - only start when someone requests it
+    sourceOnDemand: no
+    
+    # No re-encoding - proxy streams as-is for better performance
+    # If transcoding is needed later, can add:
+    # runOnDemand: ffmpeg -i rtsp://source -c copy -f rtsp rtsp://localhost:8554/$MTX_PATH
+    
+    # Record to file (optional, disabled for now)
+    record: no
